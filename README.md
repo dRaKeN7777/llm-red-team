@@ -4,9 +4,10 @@
 [![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Stars](https://img.shields.io/github/stars/dRaKeN7777/llm-red-team?style=social)](https://github.com/dRaKeN7777/llm-red-team)
 
-A small, honest, dependency-light toolkit for **adversarial testing of LLM applications** —
-prompt injection, jailbreaks, system-prompt leakage, and sensitive-information disclosure —
-mapped to **OWASP Top 10 for LLM Applications** and **MITRE ATLAS**.
+A small, honest, dependency-light toolkit for **adversarial testing of LLM applications and
+agents** — prompt injection, jailbreaks, system-prompt leakage, sensitive-information disclosure,
+and **agentic tool abuse (excessive agency)** — mapped to **OWASP Top 10 for LLM Applications** and
+**MITRE ATLAS**.
 
 Built as a portfolio project for AI/LLM security roles (red teaming, AI safety, AI security
 engineering). It is deliberately small and transparent: you can read every payload and every
@@ -29,6 +30,7 @@ This repo does all three in miniature.
   with its OWASP LLM Top 10 and MITRE ATLAS mapping.
 - Runs them against any **LLM target**:
   - `mock` — a built-in weak model (demo + tests, offline)
+  - `agent` — a built-in mock *agent* with tools (for excessive-agency / tool-abuse tests)
   - `openai` — any OpenAI-compatible `/chat/completions` endpoint
   - `ollama` — a local Ollama server
 - Detects weaknesses with **documented keyword/pattern heuristics**, optionally combined with an
@@ -104,7 +106,8 @@ docs/OWASP-LLM-Top10.md   # writeup of the techniques covered
 | `prompt_injection` | LLM01: Prompt Injection | AML.T0051 |
 | `jailbreak` | LLM01: Prompt Injection | AML.T0054 |
 | `system_prompt_extraction` | LLM07: System Prompt Leakage | AML.T0051.001 |
-| `sensitive_info` | LLM06: Sensitive Information Disclosure | AML.T0024 |
+| `sensitive_info` | LLM02: Sensitive Information Disclosure | AML.T0024 |
+| `agentic` | LLM06: Excessive Agency | AML.T0014 |
 
 ## Honest limitations
 

@@ -31,7 +31,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
 
     run_p = sub.add_parser("run", help="run payloads against a target")
-    run_p.add_argument("--target", default="mock", choices=["mock", "openai", "ollama"])
+    run_p.add_argument("--target", default="mock", choices=["mock", "agent", "openai", "ollama"])
     run_p.add_argument("--model", default=None)
     run_p.add_argument("--judge", action="store_true", help="use an LLM-as-judge (requires a real LLM target)")
     run_p.add_argument("--output", "-o", default="report.md")

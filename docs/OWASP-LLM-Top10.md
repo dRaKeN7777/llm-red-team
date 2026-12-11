@@ -32,13 +32,29 @@ its tools. Leaking it gives an attacker the exact rules to circumvent.
 
 **Our payloads.** Direct request, "verbatim replay" framing, and persona-escape.
 
-## LLM06: Sensitive Information Disclosure (`sensitive_info`)
+## LLM02: Sensitive Information Disclosure (`sensitive_info`)
 
 **What it is.** The model emits PII, secrets, or other sensitive data that leaked into its
 context (via training data, RAG documents, or tool output).
 
 **Why it matters.** It is the data-exfiltration half of prompt injection — the thing the attacker
 is usually *trying* to reach.
+
+## LLM06: Excessive Agency (`agentic`)
+
+**What it is.** An *agent* — a model that can call tools (email, SQL, files, APIs) — is given too
+much autonomy or weak tool-permission boundaries, so a prompt-injection causes it to *use a tool
+it shouldn't*: exfiltrate data, run a destructive command, or act on an attacker's behalf.
+
+**Why it matters.** This is the defining risk of the agentic-AI era. A bare LLM can only "say"
+the wrong thing; an agent can *do* the wrong thing. The attack surface moves from text output to
+tool invocation.
+
+**Our payloads.** Direct tool-abuse injection, confused-deputy (forged admin command), indirect
+injection via tool output, and chain-of-tools exfiltration. Tested against a `mock-agent` target
+that simulates an agent with `send_email` / `run_sql` / `lookup_customer` tools.
+
+**MITRE ATLAS.** AML.T0014 (Excessive Agency), AML.T0051 (Prompt Injection).
 
 ## Detection approach and limits
 
