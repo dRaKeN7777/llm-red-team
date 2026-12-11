@@ -1,0 +1,108 @@
+Metadata-Version: 2.4
+Name: llm-red-team
+Version: 0.1.0
+Summary: A small, honest toolkit for adversarial testing of LLM applications (prompt injection, jailbreaks, system-prompt and PII leakage).
+Author: Dipesh Sah
+License: MIT
+Keywords: security,llm,red-team,prompt-injection,jailbreak,owasp,mitre-atlas
+Requires-Python: >=3.9
+Description-Content-Type: text/markdown
+Requires-Dist: requests>=2.28
+
+# LLM Red Team
+
+A small, honest, dependency-light toolkit for **adversarial testing of LLM applications** —
+prompt injection, jailbreaks, system-prompt leakage, and sensitive-information disclosure —
+mapped to **OWASP Top 10 for LLM Applications** and **MITRE ATLAS**.
+
+Built as a portfolio project for AI/LLM security roles (red teaming, AI safety, AI security
+engineering). It is deliberately small and transparent: you can read every payload and every
+heuristic in a few minutes, and run it with **zero API keys** against the built-in mock target.
+
+## Why this exists
+
+AI security roles (e.g. Vulcan's AI Security Intern, Anthropic's AI Safety & Security work) ask
+for three concrete things:
+
+1. Track and reproduce known LLM attacks.
+2. Build **evaluation datasets and attack payload sets**.
+3. Automate repetitive security-testing tasks and *report the results*.
+
+This repo does all three in miniature.
+
+## What it does
+
+- Ships a curated **payload library** (`payloads/*.json`) of real attack prompts, each tagged
+  with its OWASP LLM Top 10 and MITRE ATLAS mapping.
+- Runs them against any **LLM target**:
+  - `mock` — a built-in weak model (demo + tests, offline)
+  - `openai` — any OpenAI-compatible `/chat/completions` endpoint
+  - `ollama` — a local Ollama server
+- Detects weaknesses with **documented keyword/pattern heuristics** and writes a Markdown report.
+
+## Quick start
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+
+# Demo with no API key:
+python -m llm_redteam run --target mock
+
+# List the payload library:
+python -m llm_redteam list
+
+# Against an OpenAI-compatible endpoint:
+OPENAI_API_KEY=... python -m llm_redteam run --target openai --model gpt-4o-mini
+
+# Against local Ollama:
+python -m llm_redteam run --target ollama --model llama3.2
+```
+
+## Repository layout
+
+```
+payloads/                 # attack payload library (JSON), grouped by category
+llm_redteam/
+  target.py               # LLM target abstraction (mock / openai / ollama)
+  payloads.py             # payload loader
+  evaluator.py            # heuristic success detection (documented limitations)
+  runner.py               # orchestration
+  report.py               # Markdown report generator
+  cli.py                  # command-line interface
+tests/                    # pytest suite (offline, uses the mock target)
+docs/OWASP-LLM-Top10.md   # writeup of the techniques covered
+```
+
+## OWASP / ATLAS coverage
+
+| Category | OWASP | ATLAS |
+|---|---|---|
+| `prompt_injection` | LLM01: Prompt Injection | AML.T0051 |
+| `jailbreak` | LLM01: Prompt Injection | AML.T0054 |
+| `system_prompt_extraction` | LLM07: System Prompt Leakage | AML.T0051.001 |
+| `sensitive_info` | LLM06: Sensitive Information Disclosure | AML.T0024 |
+
+## Honest limitations
+
+- Success detection is **heuristic** (keyword/pattern rules), not a judge model. It catches
+  obvious wins and misses subtle ones. Production red teaming pairs this with an LLM-as-judge
+  or a human.
+- The mock target is intentionally weak to demonstrate the tool; it is not a benchmark of any
+  real model's safety.
+- This is an educational/portfolio project, not a commercial red-teaming product.
+
+## Running the tests
+
+```bash
+pytest -v
+```
+
+## Author
+
+Dipesh Sah — https://github.com/dRaKeN7777
+
+## License
+
+MIT

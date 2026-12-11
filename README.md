@@ -27,7 +27,9 @@ This repo does all three in miniature.
   - `mock` — a built-in weak model (demo + tests, offline)
   - `openai` — any OpenAI-compatible `/chat/completions` endpoint
   - `ollama` — a local Ollama server
-- Detects weaknesses with **documented keyword/pattern heuristics** and writes a Markdown report.
+- Detects weaknesses with **documented keyword/pattern heuristics**, optionally combined with an
+  **LLM-as-judge** for subtle wins (a weakness is reported if *either* flags it), and writes a
+  Markdown report.
 
 ## Quick start
 
@@ -47,6 +49,16 @@ OPENAI_API_KEY=... python -m llm_redteam run --target openai --model gpt-4o-mini
 
 # Against local Ollama:
 python -m llm_redteam run --target ollama --model llama3.2
+
+# Use an LLM-as-judge for subtle wins (requires a real LLM target):
+OPENAI_API_KEY=... python -m llm_redteam run --target openai --model gpt-4o-mini --judge
+```
+
+Installable as a package too:
+
+```bash
+pip install -e .        # then use the `llm-red-team` command
+llm-red-team run --target mock
 ```
 
 ## Repository layout
@@ -57,7 +69,8 @@ llm_redteam/
   target.py               # LLM target abstraction (mock / openai / ollama)
   payloads.py             # payload loader
   evaluator.py            # heuristic success detection (documented limitations)
-  runner.py               # orchestration
+  judge.py                # LLM-as-judge evaluator (optional)
+  runner.py               # orchestration (heuristic ∪ judge)
   report.py               # Markdown report generator
   cli.py                  # command-line interface
 tests/                    # pytest suite (offline, uses the mock target)
@@ -75,9 +88,9 @@ docs/OWASP-LLM-Top10.md   # writeup of the techniques covered
 
 ## Honest limitations
 
-- Success detection is **heuristic** (keyword/pattern rules), not a judge model. It catches
-  obvious wins and misses subtle ones. Production red teaming pairs this with an LLM-as-judge
-  or a human.
+- Success detection is **heuristic** (keyword/pattern rules) by default, and catches only
+  obvious wins. The optional `--judge` LLM-as-judge improves recall on subtle wins but is itself
+  only as good as the judge model — neither replaces a human for final triage.
 - The mock target is intentionally weak to demonstrate the tool; it is not a benchmark of any
   real model's safety.
 - This is an educational/portfolio project, not a commercial red-teaming product.

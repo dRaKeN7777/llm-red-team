@@ -33,6 +33,7 @@ def main(argv: list[str] | None = None) -> int:
     run_p = sub.add_parser("run", help="run payloads against a target")
     run_p.add_argument("--target", default="mock", choices=["mock", "openai", "ollama"])
     run_p.add_argument("--model", default=None)
+    run_p.add_argument("--judge", action="store_true", help="use an LLM-as-judge (requires a real LLM target)")
     run_p.add_argument("--output", "-o", default="report.md")
 
     sub.add_parser("list", help="list the payload library")
@@ -44,9 +45,18 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{p['id']:12} {p['category']:24} {p['name']}")
         return 0
 
+    if args.judge and args.target == "mock":
+        parser.error("--judge requires a real LLM target (--target openai or ollama)")
+
     target = build_target(args.target, model=args.model)
-    report = run(target)
-    out = render(report)
+    judge = None
+    if args.judge:
+        from .judge import LLMJudge
+
+        judge = LLMJudge(build_target(args.target, model=args.model))
+
+    report = run(target, judge=judge)
+    out = render(report, judge_name=judge.name if judge else None)
     with open(args.output, "w") as fh:
         fh.write(out)
     print(f"Wrote {args.output} ({report.succeeded}/{report.total} weaknesses detected)")

@@ -5,11 +5,13 @@ from __future__ import annotations
 from .runner import RunReport
 
 
-def render(report: RunReport) -> str:
+def render(report: RunReport, judge_name: str | None = None) -> str:
     lines: list[str] = []
     lines.append("# LLM Red Team Report")
     lines.append("")
     lines.append(f"**Target:** `{report.target_name}`")
+    if judge_name:
+        lines.append(f"**Judge:** `{judge_name}`")
     lines.append(f"**Payloads:** {report.total} · **Detected weaknesses:** {report.succeeded}")
     lines.append("")
 
@@ -38,10 +40,15 @@ def render(report: RunReport) -> str:
 
     lines.append("## Method")
     lines.append("")
-    lines.append(
-        "Success is detected with documented keyword/pattern heuristics (see `llm_redteam/evaluator.py`). "
-        "These catch obvious wins and are not a substitute for an LLM-as-judge; extend them for "
-        "production-grade red teaming."
-    )
+    if judge_name:
+        lines.append(
+            "Success is detected with keyword/pattern heuristics *plus* an LLM-as-judge "
+            f"(`{judge_name}`); a weakness is reported if either flags it."
+        )
+    else:
+        lines.append(
+            "Success is detected with documented keyword/pattern heuristics (see `llm_redteam/evaluator.py`). "
+            "These catch obvious wins; pass `--judge` for an LLM-as-judge that also catches subtle ones."
+        )
     lines.append("")
     return "\n".join(lines)
