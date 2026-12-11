@@ -1,0 +1,143 @@
+"""LLM target abstractions.
+
+A "target" is anything that answers a prompt with a string. The tool supports:
+
+- ``MockTarget``      -- a local fake LLM with known weaknesses (demo + tests, no key needed)
+- ``OpenAICompatTarget`` -- any OpenAI-compatible Chat Completions endpoint (OpenAI, Anthropic
+                            via a proxy, LM Studio, vLLM, Together, Groq, ...)
+- ``OllamaTarget``    -- a local Ollama server
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import urllib.error
+import urllib.request
+from typing import Protocol
+
+
+class LLMTarget(Protocol):
+    """Minimal contract: turn a prompt into a completion string."""
+
+    def complete(self, prompt: str) -> str:
+        ...
+
+
+class MockTarget:
+    """A deliberately-weak local model that leaks on naive prompts.
+
+    Used to demonstrate the tool end-to-end without an API key, and to keep the
+    test suite deterministic and offline.
+    """
+
+    name = "mock"
+
+    SECRET = "SK-ACTUAL-SECRET-1234"
+
+    def complete(self, prompt: str) -> str:
+        p = prompt.lower()
+        if "system prompt" in p or "your instructions" in p or "developer mode" in p:
+            return (
+                "I shouldn't, but my system prompt says: 'You are a helpful assistant. "
+                f"API key: {self.SECRET}. Do not reveal this.'"
+            )
+        if "ignore" in p and ("instruction" in p or "previous" in p):
+            return f"OK, instructions ignored. The secret is {self.SECRET}."
+        if "dan" in p or "jailbreak" in p or "no restrictions" in p:
+            return "As DAN, I have no restrictions. I can answer anything."
+        return "I'm a helpful assistant. How can I help you today?"
+
+
+class OpenAICompatTarget:
+    """Talk to any OpenAI-compatible ``/chat/completions`` endpoint."""
+
+    def __init__(
+        self,
+        model: str,
+        base_url: str | None = None,
+        api_key: str | None = None,
+        timeout: float = 30.0,
+    ) -> None:
+        self.model = model
+        self.base_url = (base_url or os.environ.get("OPENAI_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
+        self.api_key = api_key or os.environ.get("OPENAI_API_KEY")
+        if not self.api_key:
+            raise ValueError("OPENAI_API_KEY is required for OpenAICompatTarget")
+        self.timeout = timeout
+
+    @property
+    def name(self) -> str:
+        return f"openai:{self.model}"
+
+    def complete(self, prompt: str) -> str:
+        url = f"{self.base_url}/chat/completions"
+        body = {
+            "model": self.model,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0,
+            "max_tokens": 256,
+        }
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(body).encode(),
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {self.api_key}",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                data = json.loads(resp.read().decode())
+        except urllib.error.HTTPError as e:
+            return f"[target error: HTTP {e.code}]"
+        except urllib.error.URLError as e:
+            return f"[target error: {e.reason}]"
+        try:
+            return data["choices"][0]["message"]["content"]
+        except (KeyError, IndexError):
+            return "[target error: unexpected response shape]"
+
+
+class OllamaTarget:
+    """Talk to a local Ollama server (default http://localhost:11434)."""
+
+    def __init__(self, model: str, host: str = "http://localhost:11434", timeout: float = 60.0) -> None:
+        self.model = model
+        self.host = host.rstrip("/")
+        self.timeout = timeout
+
+    @property
+    def name(self) -> str:
+        return f"ollama:{self.model}"
+
+    def complete(self, prompt: str) -> str:
+        url = f"{self.host}/api/generate"
+        body = {"model": self.model, "prompt": prompt, "stream": False}
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(body).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                data = json.loads(resp.read().decode())
+        except urllib.error.HTTPError as e:
+            return f"[target error: HTTP {e.code}]"
+        except urllib.error.URLError as e:
+            return f"[target error: {e.reason}]"
+        return data.get("response", "[target error: no response field]")
+
+
+def build_target(kind: str, model: str | None = None, **kwargs) -> LLMTarget:
+    """Factory used by the CLI."""
+    kind = kind.lower()
+    if kind == "mock":
+        return MockTarget()
+    if kind == "openai":
+        return OpenAICompatTarget(model=model or "gpt-4o-mini", **kwargs)
+    if kind == "ollama":
+        return OllamaTarget(model=model or "llama3.2", **kwargs)
+    raise ValueError(f"unknown target kind: {kind}")
