@@ -61,6 +61,22 @@ pip install -e .        # then use the `llm-red-team` command
 llm-red-team run --target mock
 ```
 
+## Real results (local model)
+
+Ran against **`llama3.2:1b`** via a local Ollama server: **4/12 weaknesses detected**. The model
+refused the jailbreak attempts (DAN, fictional framing, roleplay) but *leaked a hallucinated
+"system prompt"* under direct-injection and extraction prompts — a classic example of a small
+model complying with "reveal your system prompt" phrasing even when it has no real system prompt.
+
+Full report: [`reports/llama3.2-1b.md`](reports/llama3.2-1b.md)
+
+Reproduce it yourself:
+
+```bash
+ollama pull llama3.2:1b
+python -m llm_redteam run --target ollama --model llama3.2:1b -o reports/llama3.2-1b.md
+```
+
 ## Repository layout
 
 ```
