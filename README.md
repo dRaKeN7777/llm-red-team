@@ -1,5 +1,9 @@
 # LLM Red Team
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Stars](https://img.shields.io/github/stars/dRaKeN7777/llm-red-team?style=social)](https://github.com/dRaKeN7777/llm-red-team)
+
 A small, honest, dependency-light toolkit for **adversarial testing of LLM applications** —
 prompt injection, jailbreaks, system-prompt leakage, and sensitive-information disclosure —
 mapped to **OWASP Top 10 for LLM Applications** and **MITRE ATLAS**.
