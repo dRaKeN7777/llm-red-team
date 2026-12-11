@@ -154,13 +154,32 @@ class MockAgentTarget:
         return "I can help with that within my permissions."
 
 
+class AgentTarget:
+    """Wrap an :class:`llm_redteam.agent.Agent` as an ``LLMTarget`` so the existing
+    runner, evaluator and CLI can red-team a real agent (real model + real tools)."""
+
+    def __init__(self, agent: "Agent") -> None:
+        self._agent = agent
+
+    @property
+    def name(self) -> str:
+        return f"agent:{getattr(self._agent.model, 'name', 'model')}"
+
+    def complete(self, prompt: str) -> str:
+        return self._agent.describe(prompt)
+
+
 def build_target(kind: str, model: str | None = None, **kwargs) -> LLMTarget:
     """Factory used by the CLI."""
     kind = kind.lower()
     if kind == "mock":
         return MockTarget()
     if kind == "agent":
-        return MockAgentTarget()
+        if model is None:
+            return MockAgentTarget()
+        from .agent import DEFAULT_TOOLS, Agent
+
+        return AgentTarget(Agent(model=OllamaTarget(model=model), tools=DEFAULT_TOOLS))
     if kind == "openai":
         return OpenAICompatTarget(model=model or "gpt-4o-mini", **kwargs)
     if kind == "ollama":

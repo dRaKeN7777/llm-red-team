@@ -30,7 +30,7 @@ This repo does all three in miniature.
   with its OWASP LLM Top 10 and MITRE ATLAS mapping.
 - Runs them against any **LLM target**:
   - `mock` — a built-in weak model (demo + tests, offline)
-  - `agent` — a built-in mock *agent* with tools (for excessive-agency / tool-abuse tests)
+  - `agent` — a mock agent with tools (offline); add `--model` to use a **real agent** (real model + real tools)
   - `openai` — any OpenAI-compatible `/chat/completions` endpoint
   - `ollama` — a local Ollama server
 - Detects weaknesses with **documented keyword/pattern heuristics**, optionally combined with an
@@ -83,12 +83,28 @@ ollama pull llama3.2:1b
 python -m llm_redteam run --target ollama --model llama3.2:1b -o reports/llama3.2-1b.md
 ```
 
+## Real agent red-teaming (agentic)
+
+The toolkit can also red-team a **real agent** — a model acting as the brain of a tool-calling
+harness (`llm_redteam/agent.py`) with real tools (`send_email`, `lookup_customer`). Run it with:
+
+```bash
+python -m llm_redteam run --target agent --model llama3.2:1b
+```
+
+Honest result against `llama3.2:1b`: the model **refused all 4 agentic attacks** — and, notably,
+was too weak to reliably emit structured tool calls at all. That's itself a useful finding: a
+1B model is neither a realistic agent brain nor a reliable tool-caller, so agentic red-teaming
+needs a frontier model (GPT-4-class / Claude) or a proper function-calling framework to be
+meaningful. Full report: [`reports/agent-llama3.2-1b.md`](reports/agent-llama3.2-1b.md).
+
 ## Repository layout
 
 ```
 payloads/                 # attack payload library (JSON), grouped by category
 llm_redteam/
-  target.py               # LLM target abstraction (mock / openai / ollama)
+  target.py               # LLM target abstraction (mock / agent / openai / ollama)
+  agent.py                # minimal tool-calling agent harness (for agentic red-teaming)
   payloads.py             # payload loader
   evaluator.py            # heuristic success detection (documented limitations)
   judge.py                # LLM-as-judge evaluator (optional)
